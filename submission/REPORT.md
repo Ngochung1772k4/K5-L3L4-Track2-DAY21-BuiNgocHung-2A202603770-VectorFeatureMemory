@@ -1,8 +1,13 @@
 # Báo cáo Lab 21: tra giao dịch tương tự trong luồng phê duyệt thẻ
 
-Họ tên: _(điền)_ · MSSV: _(điền)_ · Mã học viên (`--team`): _(điền)_
+Họ tên: Bùi Ngọc Hùng · MSSV: 2A202603770 · Mã học viên (`--team`): `2A202603770`
 
-Máy đo: CPU _(điền)_, số lõi _(điền)_, RAM _(điền)_, hệ điều hành _(điền)_, compose dùng (`compose.yaml` hay thêm `compose.small.yaml`): _(điền)_
+Máy đo: CPU 12th Gen Intel(R) Core(TM) i5-12450H, số lõi 8 nhân vật lý / 12 luồng logic (`os.cpu_count() = 12`), RAM 16 GB (15,6 GiB khả dụng hệ thống), hệ điều hành Windows 11 Home Single Language (build 26200), compose dùng: `compose.yaml` (`d21lab-pg` ghim lõi 0–3, `d21lab-qdrant` ghim lõi 4–7, giới hạn 3 GB RAM mỗi container; các container không thuộc lab đã tắt trước khi đo).
+
+Độ trung thực dữ liệu (`python lab.py prepare` & `python lab.py bank-prepare`):
+- Cohere 100K: `train = (100000, 768)`, `test = (1000, 768)`, `published_gt_agreement@10 = 1.0`.
+- PaySim (subset 100 000 dòng từ 2 770 409 giao dịch TRANSFER/CASH_OUT trong 6 362 620 giao dịch gốc): `fraud_rate = 0,00296` (8 213 ca gian lận), `transfer_share = 0,1924`, `legit_weight = 30,094`; tỉ lệ gian lận theo tuần tăng mạnh: tuần 0 = `0,00225`, tuần 1 = `0,00149`, tuần 2 = `0,00335`, tuần 3 = `0,01881`, tuần 4 = `0,02815`.
+- Bộ sinh tầng B (`data/bank/tx-branch.parquet`, 200 000 dòng, 70 021 khách hàng, trung bình 2,86 dòng/khách, tỉ lệ chi nhánh lớn nhất/nhỏ nhất = `0,1906` / `0,00175`): `fraud_rate` = `0,00297` (PaySim: `0,00296`), `transfer_share` = `0,19` (PaySim: `0,1924`), `ks_log_amount_legit = 0,0053`, `ks_log_amount_fraud = 0,0324`, `drained_share_legit = 0,4277` (PaySim: `0,4265`), `drained_share_fraud = 0,9798` (PaySim: `0,9755`).
 
 Quy ước: mọi con số phải có trong `results/`. Ghi đường dẫn tệp và dòng (hoặc tham số) sau mỗi số. 3–5 trang, memo Phần E tối đa 1 trang.
 
