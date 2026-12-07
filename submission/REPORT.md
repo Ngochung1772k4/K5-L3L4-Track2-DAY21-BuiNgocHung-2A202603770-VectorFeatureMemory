@@ -2,7 +2,7 @@
 
 Họ tên: Bùi Ngọc Hùng · MSSV/`--team`: `2A202603770` · Intel i5-12450H (8 nhân P/E, 12 luồng), 16 GB RAM, Windows 11 (26200), Docker/WSL2, `compose.yaml` (`pg` vCPU 0–3, `qdrant` vCPU 4–7, 3 GB/container; tắt container khác; `PGHOSTADDR=127.0.0.1` tránh IPv6 `::1` vượt `warm=3 s`).
 
-Độ trung thực *(stdout `prepare`/`bank-prepare`; `data/paysim/paysim-stats.json`, không commit)*: Cohere `agreement@10=1,0`; PaySim 100K (`fraud_rate=0,00296`, `transfer_share=0,1924`, `legit_weight=30,094`; tuần 0→4: `0,00225/0,00149/0,00335/0,01881/0,02815`); tầng B 200K/70 021 khách (2,86 dòng/khách, chi nhánh `0,1906–0,00175`): `fraud_rate=0,00297`, `transfer_share=0,19`, `ks_log_amount=0,0053/0,0324`, `drained_share` (sinh/PaySim) `0,4277/0,4265` (legit), `0,9798/0,9755` (fraud).
+Độ trung thực *(stdout `prepare`/`bank-prepare`; `data/paysim/paysim-stats.json`, không commit)*: Cohere `agreement@10=1,0`; PaySim 100K (`fraud_rate=0,00296`, `transfer_share=0,1924`, `legit_weight=30,094`; tuần 0→4: `0,00225/0,00149/0,00335/0,01881/0,02815`); tầng B 200K/70 021 khách (2,86 dòng/khách, chi nhánh `0,00175–0,1906`): `fraud_rate=0,00297`, `transfer_share=0,19`, `ks_log_amount=0,0053/0,0324`, `drained_share` (sinh/PaySim) `0,4277/0,4265` (legit), `0,9798/0,9755` (fraud).
 
 ## Phần A: ngân sách SLO
 
@@ -63,13 +63,13 @@ VectorChord build nhanh **4,76×** HNSW (`15,2` vs `72,3 s`), đổi lại QPS t
 |---|---|---:|---:|---:|---:|---|
 | B1 (9,78%) | post-filter / rls | 0,391 | 0,3700 | 2,83..4,73 / 19,56..21,17 | 0 | HNSW |
 | B1 (9,78%) | iter-strict / rls-it | 1,000 | 0,9013 | 4,31..5,51 / 14,77..17,58 | 0 | HNSW |
-| B1 (9,78%) | iter-rel / exact-bt | 1,000 | 0,907/1,0 | 13,01..4,05 / 18,28..19,48 | 0 | HNSW/btree |
-| B1 (9,78%) | qdrant | 1,000 | 0,9967 | 15,68 / 9,14 | 0 | filtered HNSW |
+| B1 (9,78%) | iter-rel / exact-bt | 1,000 | 0,907/1,0 | 4,05..13,01 / 18,28..19,48 | 0 | HNSW/btree |
+| B1 (9,78%) | qdrant | 1,000 | 0,9967 | 9,14..15,68 | 0 | filtered HNSW |
 | B18 (1,04%) | post-filter / rls | 0,043 | 0,0430 | 4,79..7,13 / 17,42..23,07 | 0 | HNSW |
 | B18 (1,04%) | iter-strict / rls-it | 1,000 | 0,8863 | 26,05..28,25 / 38,07..40,89 | 0 | HNSW |
-| B18 (1,04%) | iter-rel / exact-bt | 1,000 | 0,9263/1,0 | 19,54..14,89 / 7,12..10,03 | 0 | HNSW/btree |
-| B18 (1,04%) | qdrant | 1,000 | 1,0000 | 13,06 / 10,00 | 0 | payload exact |
-| B95 (0,20%) | PG(4)/rls/rls-it/qd | 1,000 | 1,0000 | 2,5..7,3/18,6..27,1/26,2..10,6/13..6,5 | 0 | btree/payload |
+| B18 (1,04%) | iter-rel / exact-bt | 1,000 | 0,9263/1,0 | 14,89..19,54 / 7,12..10,03 | 0 | HNSW/btree |
+| B18 (1,04%) | qdrant | 1,000 | 1,0000 | 10,00..13,06 | 0 | payload exact |
+| B95 (0,20%) | PG(4)/rls/rls-it/qd | 1,000 | 1,0000 | 2,5..7,3/18,6..27,1/10,6..26,2/6,5..13,0 | 0 | btree/payload |
 
 - **C1:** Kỳ vọng `40×share/10`: B1 (`0,391` vs `0,391`, d2,6), B18 (`0,0416` vs `0,043`, d9,13), B95 đạt `1,000` (d16,20) do planner chọn `btree`. Ở chi nhánh 1%, giao dịch viên thấy TB `0,43/10` dòng (đa số trống). Chỉ kiểm `foreign=0` báo đạt giả → phải kiểm kèm `fill` và `recall`.
 - **C2:** Chi nhánh 0,20% chọn `btree bitmap + sort` (`recall=1,0`). Ở 10%, `exact-btree` tốn `18,28–19,48 ms` (gấp `3,3–4,5×` `iter-strict`, cùng lượt `4,25×` và `3,54×`); ở 1%, `exact-btree` (`7,12–10,03 ms`, `1,0`) thắng `iter-strict`. *Luật (10d):* <~2 500 dòng dùng `btree+exact`; ≥2 500 dùng HNSW+`iterative_scan` (ngưỡng giảm khi tăng chiều).
